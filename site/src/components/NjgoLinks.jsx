@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ExternalLinkIcon from './ExternalLinkIcon.jsx';
+import NjgoDonateModal from './NjgoDonateModal.jsx';
 import { repPath } from '../seo.js';
 
 const PUBLIC_LINKS = [
@@ -9,24 +11,33 @@ const PUBLIC_LINKS = [
     url: 'https://docs.google.com/forms/d/e/1FAIpQLScaoHIsS4QA0h27dhL8k-moKiY4I3B_FiiC8TAJ4p-LlAYwJg/viewform',
   },
   { label: 'Youtube', url: 'https://www.youtube.com/@newjerseyguitarorchestra/videos' },
-  {
-    label: 'Donate',
-    url: 'https://www.zeffy.com/en-US/donation-form/support-the-njgo-alliance',
-  },
+  { label: 'Donate', action: 'donate' },
 ];
 
 const MEMBERS_ONLY_LINKS = [{ label: 'Repertoire', to: repPath }];
 
 function linkKey(link) {
-  return link.to ?? link.url;
+  return link.to ?? link.url ?? link.action;
 }
 
-function OverviewLink({ link }) {
+function OverviewLink({ link, onDonateClick }) {
   if (link.to) {
     return (
       <Link className="njgo-overview-link" to={link.to}>
         <span className="njgo-overview-link-label">{link.label}</span>
       </Link>
+    );
+  }
+
+  if (link.action === 'donate') {
+    return (
+      <button
+        type="button"
+        className="njgo-overview-link njgo-overview-link-button"
+        onClick={onDonateClick}
+      >
+        <span className="njgo-overview-link-label">{link.label}</span>
+      </button>
     );
   }
 
@@ -46,6 +57,8 @@ function OverviewLink({ link }) {
 }
 
 export default function NjgoLinks() {
+  const [donateOpen, setDonateOpen] = useState(false);
+
   return (
     <nav className="njgo-overview-links" aria-label="Links">
       <section
@@ -56,9 +69,12 @@ export default function NjgoLinks() {
           Links
         </h3>
         {PUBLIC_LINKS.map((link) => (
-          <OverviewLink key={linkKey(link)} link={link} />
+          <OverviewLink
+            key={linkKey(link)}
+            link={link}
+            onDonateClick={() => setDonateOpen(true)}
+          />
         ))}
-        <p className="njgo-overview-ein">EIN: 42-4560093 (for employer matching gifts)</p>
       </section>
       <section
         className="njgo-overview-links-members"
@@ -71,6 +87,7 @@ export default function NjgoLinks() {
           <OverviewLink key={linkKey(link)} link={link} />
         ))}
       </section>
+      {donateOpen && <NjgoDonateModal onClose={() => setDonateOpen(false)} />}
     </nav>
   );
 }

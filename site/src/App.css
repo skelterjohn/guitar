@@ -694,6 +694,13 @@ body {
   margin-top: 0.5rem;
 }
 
+.njgo-overview-ein {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
 .njgo-overview-link {
   width: 100%;
   min-width: 0;

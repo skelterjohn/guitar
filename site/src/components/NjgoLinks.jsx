@@ -58,6 +58,7 @@ export default function NjgoLinks() {
         {PUBLIC_LINKS.map((link) => (
           <OverviewLink key={linkKey(link)} link={link} />
         ))}
+        <p className="njgo-overview-ein">EIN: 42-4560093 (for employer matching gifts)</p>
       </section>
       <section
         className="njgo-overview-links-members"

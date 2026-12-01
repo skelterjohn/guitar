@@ -9,6 +9,10 @@ const PUBLIC_LINKS = [
     url: 'https://docs.google.com/forms/d/e/1FAIpQLScaoHIsS4QA0h27dhL8k-moKiY4I3B_FiiC8TAJ4p-LlAYwJg/viewform',
   },
   { label: 'Youtube', url: 'https://www.youtube.com/@newjerseyguitarorchestra/videos' },
+  {
+    label: 'Donate',
+    url: 'https://www.zeffy.com/en-US/donation-form/support-the-njgo-alliance',
+  },
 ];
 
 const MEMBERS_ONLY_LINKS = [{ label: 'Repertoire', to: repPath }];

@@ -11,7 +11,17 @@ pdfWorker.addEventListener('messageerror', (event) => {
 });
 pdfjs.GlobalWorkerOptions.workerPort = pdfWorker;
 
-const MAX_DOCS = 15;
+// Budget by raw PDF bytes, not entry count: a flat count treats a 300 KB
+// vector-engraved part the same as a 20+ MB scanned score whose every page
+// is a full-resolution embedded JPEG — each of those pages also gets its
+// own always-mounted <canvas> in PdfViewer, so a handful of image-heavy
+// documents can hold far more GPU/decode memory resident than 15 ordinary
+// ones. That's the same failure category pdfRenderCache.js's byte budget
+// was added for (see its comment) — flipping through enough scores first
+// left just enough resident memory pressure that a later image-heavy score
+// would blow past the tablet's budget and never finish its first render,
+// even though the exact same file opened fine from a cold reload.
+const MAX_BYTES = 60 * 1024 * 1024;
 const docCache = new Map();
 
 // Every document's parsing and page rendering is serialized through the one
@@ -131,15 +141,12 @@ export async function acquirePdfDocument(url, options = {}) {
         return doc;
       }
 
-      while (docCache.size > MAX_DOCS && evictOldestDocument()) {
+      while (parsedCacheStats().bytes > MAX_BYTES && evictOldestDocument()) {
         // keep evicting
       }
 
       const { count, bytes } = parsedCacheStats();
-      const sizeLabel =
-        bytes > 0
-          ? `${count}/${MAX_DOCS} pdfs, ${formatBytes(bytes)}`
-          : `${count}/${MAX_DOCS} pdfs`;
+      const sizeLabel = `${count} pdfs, ${formatBytes(bytes)} / ${formatBytes(MAX_BYTES)}`;
       console.log(`[pdf] cache add (parsed): ${pdfLogLabel(resolved)} [${sizeLabel}]`);
       return doc;
     })

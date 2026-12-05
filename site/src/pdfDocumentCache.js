@@ -2,10 +2,47 @@ import * as pdfjs from 'pdfjs-dist';
 import PdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
 import { fetchPdfBytes, formatBytes, pdfLogLabel, resolvePdfUrl } from './pdfCache.js';
 
-pdfjs.GlobalWorkerOptions.workerPort = new PdfjsWorker();
+const pdfWorker = new PdfjsWorker();
+pdfWorker.addEventListener('error', (event) => {
+  console.error('[pdf] worker error event (worker likely crashed):', event.message || event);
+});
+pdfWorker.addEventListener('messageerror', (event) => {
+  console.error('[pdf] worker messageerror event:', event);
+});
+pdfjs.GlobalWorkerOptions.workerPort = pdfWorker;
 
 const MAX_DOCS = 15;
 const docCache = new Map();
+
+// Every document's parsing and page rendering is serialized through the one
+// shared worker above. If it silently wedges (no crash event, just stops
+// responding — e.g. from memory pressure on weaker hardware), every future
+// render() across every document hangs forever with no error. This probes
+// a *different* already-parsed document's liveness so a stuck render can
+// tell "the whole worker is dead" apart from "this one document/page is
+// just slow."
+export async function probeWorkerHealth(excludeUrl, { timeoutMs = 4000 } = {}) {
+  const excludeResolved = excludeUrl ? resolvePdfUrl(excludeUrl) : null;
+  let candidate = null;
+  for (const [key, entry] of docCache) {
+    if (key === excludeResolved) continue;
+    if (!entry.doc) continue;
+    candidate = entry.doc;
+    break;
+  }
+  if (!candidate) return null; // inconclusive — nothing else cached to test against
+
+  const TIMEOUT = Symbol('timeout');
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(TIMEOUT), timeoutMs));
+
+  try {
+    const result = await Promise.race([candidate.getStats(), timeout]);
+    return result !== TIMEOUT;
+  } catch {
+    // An error response still proves the worker is alive and responding.
+    return true;
+  }
+}
 
 function evictOldestDocument() {
   let oldestKey = null;

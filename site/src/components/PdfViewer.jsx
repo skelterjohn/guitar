@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { pdfUrl } from '../config.js';
-import { acquirePdfDocument, releasePdfDocument } from '../pdfDocumentCache.js';
+import { acquirePdfDocument, probeWorkerHealth, releasePdfDocument } from '../pdfDocumentCache.js';
 import { getCachedRender, setCachedRender, clearRenderCacheForUrl } from '../pdfRenderCache.js';
 import {
   findPdfByFile,
@@ -1277,6 +1277,18 @@ export default function PdfViewer({
       if (renderRemediationAttemptedRef.current) {
         console.warn('[pdf] render watchdog: retry also stalled, offering reload', url);
         setRenderStuck(true);
+        void probeWorkerHealth(url).then((alive) => {
+          if (alive === null) {
+            console.warn('[pdf] worker probe: inconclusive — no other document cached to test against');
+          } else if (alive) {
+            console.warn(
+              '[pdf] worker probe: responded fine — stall looks specific to this document/page, not a dead worker',
+              url,
+            );
+          } else {
+            console.error('[pdf] worker probe: unresponsive — the shared pdf.js worker appears dead', url);
+          }
+        });
         return;
       }
 
